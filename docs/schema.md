@@ -4,6 +4,8 @@ Source of truth: `server/migrations/*.sql`. PostgreSQL 16.
 
 ## Tables
 
+The descriptions below reflect `server/migrations/001_init.sql` as it exists on Day 1.
+
 ### `users`
 | Column | Type | Notes |
 |---|---|---|
@@ -59,8 +61,11 @@ Source of truth: `server/migrations/*.sql`. PostgreSQL 16.
 ### `alert_dismissals`
 | Column | Type | Notes |
 |---|---|---|
-| report_id, approver_id | PK | one row per pair; re-dismiss updates the timestamp |
-| dismissed_at | TIMESTAMPTZ | alert hidden while `dismissed_at > submitted_at` and newer than N days |
+| report_id | BIGINT FK → expense_reports, ON DELETE CASCADE | PK part |
+| approver_id | BIGINT FK → users, ON DELETE CASCADE | PK part |
+| dismissed_at | TIMESTAMPTZ NOT NULL | defaults to `now()`; one dismissal per report/approver pair |
+
+The table exists in the Day 1 schema, but the stale-alert query, dismissal endpoint and re-alert behaviour are not implemented yet.
 
 ## Relationships
 
@@ -89,4 +94,12 @@ human-readable error messages. They live in `server/src/domain/lifecycle.js` and
 
 ## At 100× the data
 
-(to be filled in after the list and dashboard queries are written on Wed/Thu)
+The exact bottleneck depends on the query patterns added for goals 5–10, so these are risks to validate with `EXPLAIN (ANALYZE, BUFFERS)` once those queries exist, not measured performance claims.
+
+1. **Report list and dashboard scans.** The current indexes cover `owner_id` and `(status, submitted_at)`, but the planned filters, sorting and pagination may need composite indexes that match the actual `WHERE` and `ORDER BY` clauses. Adding every possible index now would slow writes and consume space, so indexes should follow measured query plans.
+2. **Approver queue lookups.** The join table has an index on `approver_id`, but a high-volume assigned-to-me queue may need an index that also supports joining/filtering by `report_id` or a query-specific strategy. Verify the final SQL before changing the index design.
+3. **Timeline growth.** `report_events` is append-only and indexed by `(report_id, created_at)`, which supports one report's timeline. Very large histories may increase index size and make broad audit exports expensive. Keep timeline reads scoped to a report and paginate if the UI needs long histories.
+4. **Expense-line total trigger.** Every line insert/update/delete recalculates that report's total using `SUM` over its lines. This is simple and keeps the invariant in the database, but reports with very many lines or high concurrent write rates could make this trigger a write hot spot. Measure before considering a more complex incremental-maintenance approach.
+5. **Connection capacity.** A single Node process uses a `pg.Pool`. At higher traffic, the pool size and the database's connection limit need explicit coordination; adding more application instances without a connection budget can exhaust database connections.
+
+At the 100× stage, first capture slow query plans and real row counts, then add only indexes justified by the observed filters/sorts and benchmark write overhead. Consider cursor pagination for deep pages if offset pagination becomes expensive. No partitioning or caching is justified by the current Day 1 scale.
