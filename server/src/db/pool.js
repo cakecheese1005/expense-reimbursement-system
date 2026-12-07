@@ -1,8 +1,12 @@
 import pg from 'pg';
 import { config } from '../config.js';
 
-// Return NUMERIC as string by default (pg does this to avoid float rounding).
-// We keep money as strings end to end and only format in the UI.
+// NUMERIC already comes back as a string (pg avoids float rounding); we keep
+// money as strings end to end and only format in the UI.
+// DATE (oid 1082) would otherwise become a JS Date at local midnight, which
+// shifts by a day across timezones. Keep it as the plain 'YYYY-MM-DD' string.
+pg.types.setTypeParser(1082, (v) => v);
+
 export const pool = new pg.Pool({
   connectionString: config.databaseUrl,
   ssl: config.dbSsl ? { rejectUnauthorized: false } : undefined,

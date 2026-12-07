@@ -126,7 +126,7 @@ export function checkArchive(report, actor, archive) {
   if (archive && !['draft', 'paid'].includes(report.status)) {
     return refuse(
       REFUSAL.WRONG_STATUS,
-      `A ${STATUS_LABEL[report.status]} report cannot be archived; only Draft or Paid reports can.`,
+      `${STATUS_LABEL[report.status]} reports cannot be archived; only Draft or Paid reports can.`,
     );
   }
   return { ok: true };
