@@ -285,6 +285,12 @@ export async function applyTransition(client, user, reportId, action, reason) {
      VALUES ($1, $2, 'status_change', $3, $4, $5, $6)`,
     [reportId, user.id, action, result.from, result.to, action === 'reject' ? reason.trim() : null],
   );
+
+  // A new submission is a new alert cycle. A dismissal from an earlier
+  // submission must not suppress the alert for this resubmitted report.
+  if (action === 'submit') {
+    await client.query('DELETE FROM alert_dismissals WHERE report_id = $1', [reportId]);
+  }
   return result;
 }
 

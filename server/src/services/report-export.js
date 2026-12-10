@@ -11,9 +11,8 @@ export async function exportReimbursements(user) {
        FROM expense_reports r
        JOIN users owner ON owner.id = r.owner_id
       WHERE r.status = 'approved'
-        AND r.submitted_at IS NOT NULL
+        AND r.archived_at IS NULL
       ORDER BY r.approved_at ASC, r.id ASC`,
-    [user.id],
   );
   return rowsToCsv(rows);
 }

@@ -51,13 +51,23 @@ export function buildReportListQuery(user, filters = {}) {
     )`);
   }
 
+  if (filters.queueOnly) {
+    if (user.role !== 'approver') throw forbidden('Only approvers can view the approval queue.');
+    if (filters.status && filters.status !== 'submitted') {
+      throw badRequest('The approval queue only contains submitted reports.');
+    }
+    where.push("r.status = 'submitted'");
+    // A user's own report remains visible in My Reports, but must not appear
+    // as an actionable item in that same user's approval queue.
+    where.push('r.owner_id <> $1');
+  }
+
   if (filters.assignedToMe) {
     if (filters.status && filters.status !== 'submitted') {
       throw badRequest('The assigned-to-me queue only contains submitted reports.');
     }
     if (user.role !== 'approver') throw forbidden('Only approvers have an assigned queue.');
     where.push('EXISTS (SELECT 1 FROM report_approvers ram WHERE ram.report_id = r.id AND ram.approver_id = $1)');
-    // The personal queue represents reports awaiting a decision, not historical assignments.
     where.push("r.status = 'submitted'");
     where.push('r.owner_id <> $1');
   }
@@ -72,6 +82,10 @@ export function buildReportListQuery(user, filters = {}) {
 
   const page = filters.page ?? 1;
   const limit = filters.limit ?? 20;
+  if (!Number.isSafeInteger(page) || page < 1) throw badRequest('page must be a positive whole number.');
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+    throw badRequest('limit must be a whole number between 1 and 100.');
+  }
   const offset = (page - 1) * limit;
   const limitParam = add(limit);
   const offsetParam = add(offset);
