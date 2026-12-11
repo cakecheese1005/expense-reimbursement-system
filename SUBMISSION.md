@@ -3,16 +3,16 @@
 ## Links
 
 - **GitHub repository:** https://github.com/cakecheese1005/expense-reimbursement-system
-- **Live application:** **PENDING DEPLOYMENT** — replace this line with the public frontend URL after deployment and a successful login test.
-- **API health endpoint:** **PENDING DEPLOYMENT** — add the public `/api/health` URL after the API is deployed.
+- **Live application (Vercel):** https://expense-reimbursement-system-o4elzjdb2.vercel.app
+- **API health endpoint (Railway):** https://expense-reimbursement-system-production.up.railway.app/api/health
 
 ## Notes for the reviewer
 
-The application has been run locally with PostgreSQL 17, the Express API and the Vite frontend. The demo seed completed locally, and the employee dashboard rendered with data from the API.
+The application has been deployed with the React/Vite frontend on Vercel, the Express API on Railway and PostgreSQL on Supabase. The Vercel login page is publicly reachable. Railway deployment logs show that both SQL migrations were applied and the demo seed completed, creating two employee and two approver accounts.
 
-The public deployment and live demo credentials are not yet recorded in this file. Do not treat the submission as final until the frontend URL, API URL, deployed demo password and final verification statuses have been filled in.
+The deployed login flow and role-specific workflows still need to be tested before describing the application as fully verified. Add the deployed demo password below after confirming it works; do not publish the PostgreSQL password, JWT secret or any other production secret.
 
-If the selected free-tier API host sleeps while idle, add the provider-specific first-request delay here after confirming it in the deployed environment. Do not state that the service sleeps unless the chosen provider actually does so.
+No claim is made here about the API host sleeping while idle; add a first-request delay note only if that behaviour is observed in the deployed environment.
 
 ## Demo credentials
 
@@ -35,7 +35,7 @@ Use a demo-only password for the deployed seed. Do not publish the PostgreSQL pa
 | Backend | Node.js, Express 5, Zod | Existing backend stack, explicit HTTP routes and request validation |
 | Database | PostgreSQL with the `pg` driver and SQL migrations | Relational constraints, transactions, aggregate queries and database triggers |
 | Authentication | JWT and bcryptjs | Authenticated API requests and password hashing |
-| Hosting | **PENDING** | Fill in the actual frontend, API and PostgreSQL providers after deployment |
+| Hosting | Vercel (frontend), Railway (API), Supabase (PostgreSQL) | Public frontend deployment with a separately hosted API and managed PostgreSQL database |
 
 ## Goal checklist
 
@@ -50,7 +50,7 @@ The statuses below distinguish code present in the repository from behaviours th
 | 5 | Assigned approvers | Partial — known queue visibility issue | The many-to-many `report_approvers` relationship and assigned queue are implemented. Current queue queries exclude approver-owned reports; review whether the full queue should display them as non-actionable to match the brief exactly. |
 | 6 | Finding reports | Partial — verification pending | Parameterized PostgreSQL query construction, title search, filters, whitelisted sorting and pagination with total count are implemented. Verify every filter/sort combination and employee/approver visibility against seeded records. |
 | 7 | Bulk actions and CSV | Partial — verification pending | Bulk approve/reject returns per-report outcomes and CSV export selects approved, unpaid reports. Test a mixed selection containing an approver-owned report and inspect the downloaded CSV contents. |
-| 8 | Dashboard | Partial — local UI demonstrated | The employee dashboard rendered locally with API-provided data; the service includes the four headline metrics, status/category breakdowns and eight-week payment aggregates. Compare each metric with known database records and verify the approver view. |
+| 8 | Dashboard | Partial — local UI demonstrated; deployed login page reachable | The employee dashboard rendered locally with API-provided data. The deployed Vercel login page loads; verify authenticated dashboard data, each metric against known database records and the approver view in production. |
 | 9 | History you cannot rewrite | Partial — verification pending | Timeline/comments use `report_events`; database triggers reject update, delete and truncate. Verify the trigger behaviour with direct SQL and confirm the UI shows old/new statuses, actor and rejection reason. |
 | 10 | Stale-approval alerts | Partial — verification pending | Read-time stale-alert calculation, per-approver dismissal and re-alert thresholds are implemented. Verify assignment enforcement, dismissal, return after `REALERT_AFTER_DAYS` and a fresh cycle after resubmission. |
 
@@ -64,7 +64,7 @@ Actual estimated time: **[ENTER HONEST ESTIMATE]**.
 
 1. Add PostgreSQL-backed API integration tests for authentication, report ownership, lifecycle transitions, assigned queues, bulk operations, CSV exports, dashboard aggregates and stale-alert recurrence. Add an end-to-end browser test for the employee-to-approver-to-paid workflow.
 2. Resolve the full approval queue visibility mismatch so approver-owned submitted reports can be visible but never actionable by their owner. Verify mixed bulk results return the specific `OWN_REPORT` refusal while other valid reports succeed.
-3. Complete production hardening and deployment verification: review the reported npm audit findings without forcing breaking upgrades, evaluate the localStorage JWT trade-off, deploy the frontend/API/database, seed demo data and verify the public URLs and role credentials.
+3. Complete production hardening and final deployment verification: review the reported npm audit findings without forcing breaking upgrades, evaluate the localStorage JWT trade-off, verify deployed employee/approver workflows and confirm the public URLs and demo credentials work from a clean browser session.
 
 ## What are you least happy with in this codebase, and why?
 
