@@ -1,35 +1,99 @@
-# Plan
+# Development Plan and Execution Notes
 
-Received the assignment Mon 7 Dec 2026, due Fri 11 Dec. The brief suggests about 12 hours total. The schedule below is the intended sequence; update it when the work actually happens.
+## 1. Constraint and delivery approach
 
-## Sessions
+The assignment was received on 7 December 2026 and the official submission deadline was 11 December 2026. BUSY suggested approximately 12 hours of work across a week as a sizing guide, not as a strict timer. I used that guidance to prioritise the mandatory workflow and defer optional features.
 
-| Day | Planned | Goals |
-|-----|---------|-------|
-| Mon 7 | Repository, schema, auth and roles, reports + lines, state machine, timeline | Backend foundation for 1, 2, 3, 4 and 9 |
-| Tue 8 | React/Vite frontend: login, employee reports, report editor, approver view and timeline | User interface for implemented backend features |
-| Wed 9 | Assigned approver queue, server-side search/filter/sort/pagination, bulk actions and CSV export | 5, 6, 7 |
-| Thu 10 | Dashboard metrics and weekly chart, stale alerts and badge, deployment | 8, 10 and hosting |
-| Fri 11 | Seed demo data, end-to-end testing, fixes, complete documentation and submission details | Verification and submission |
+The work was organised incrementally around the existing repository. The first priority was to establish the data model, authentication, ownership checks and lifecycle invariants because the report list, bulk operations, dashboard, alerts and frontend all depend on them.
 
-## Why this order
+## 2. Work sessions and sequence
 
-The data model and lifecycle rules are dependencies for the rest of the system. The report list, bulk actions, dashboard and alerts all depend on reliable report ownership, statuses, timestamps and totals. Building and testing those invariants first should reduce rework when the UI and reporting features are added. Deployment is planned before the final day to leave time for hosting issues.
+The table records the sequence evidenced during development. It is a work-history summary, not a stopwatch log.
 
-## Estimate vs actual
+| Session / period | Work performed | Why this order mattered |
+|---|---|---|
+| Initial backend foundation (7 December) | Retained the existing Express/PostgreSQL project; worked on migrations, authentication, user roles, report CRUD, expense lines, lifecycle rules, comments and immutable history. | Established the core entities and permissions before adding reporting or UI features. |
+| Requirements and design review (8 December) | Read the assignment, clarified the reimbursement cycle and ten goals, discussed user stories/edge cases, and mapped the design into BUSY's five required Markdown templates. | Reduced the risk of building an attractive interface around misunderstood business rules. |
+| Reporting backend and frontend scaffold (8–9 December) | Added report-list query construction, bulk result shaping, CSV serialization/export, dashboard and alert services; began the React/Vite frontend under `server/frontend/`. | Built the server-side data operations needed by the approver UI and dashboard. |
+| Backend completion pass (10 December) | Inspected the actual routes against the service modules; registered reporting/queue/bulk/dashboard/alert handlers; added Zod validation, corrected the CSV query parameter mismatch, reset alert dismissals on resubmission, added demo seeding and updated documentation. | Ensured the services were reachable through the HTTP API and that request inputs were bounded before frontend integration. |
+| Local setup and frontend integration (10–11 December) | Configured PostgreSQL 17 locally through pgAdmin, created `expense_reimbursement`, configured backend/frontend environment files, installed frontend packages, ran demo seeding, started both local applications and corrected two icon references in `Layout.jsx`. | Verified that the seeded employee dashboard could render through the local React-to-Express-to-PostgreSQL path. |
+| Final documentation and acceptance review (11 December) | Reviewed the original assignment ZIP, checked all five documentation files, clarified remaining acceptance risks and prepared the engineering log. | Made the submission explain the actual design, decisions, AI use and unverified items instead of claiming that code presence alone proves completion. |
 
-The actual time must be recorded from the work session; it is intentionally not guessed after the fact.
+## 3. Why the implementation order was chosen
 
-| Day | Estimate | Actual | Notes |
-|-----|----------|--------|-------|
-| Mon 7 | ~3 h | **Record actual time** | Day 1 backend foundation committed in seven original commits; 14 lifecycle unit tests pass in the local Node 22 environment. |
-| Tue 8 | ~3 h | To update after session | |
-| Wed 9 | ~3 h | To update after session | |
-| Thu 10 | ~2 h | To update after session | |
-| Fri 11 | ~1 h | To update after session | |
+1. **Schema and identity first:** users, report ownership and database constraints underpin every report operation.
+2. **Lifecycle and audit history next:** approval, rejection, payment and append-only events define the business invariants.
+3. **Reporting services after the core model:** listing, queue, CSV, dashboard and stale-alert queries depend on reliable statuses, timestamps, assignments and totals.
+4. **Frontend after API contracts:** pages can then consume real endpoints rather than duplicate business logic in the browser.
+5. **Local verification after integration:** migrations, seed data and separate backend/frontend processes are needed to test a complete user journey.
+6. **Deployment and submission last:** public URLs, production environment variables and demo credentials should be recorded only after the hosted application is verified.
 
-## Cut / deferred
+## 4. Estimate versus actual effort
 
-- Day 1 did not include the React/Vite frontend, demo seed script, deployment, or goals 5–8 and 10. These are planned for later sessions, not claimed as complete.
-- Optional stretch ideas (OCR, multi-currency support and recurring expense templates) are deferred unless all ten required goals are working and tested.
-- At the end of each session, replace or supplement this list with the actual work cut and the reason.
+The assignment's approximate 12-hour budget was used as a planning constraint. A reliable stopwatch-style record of actual hours was not maintained in this project log. I will not state that the work took exactly 12 hours. Before submission, I should reconstruct a reasonable approximate total from my own calendar, working sessions and commit history, and label it as approximate.
+
+| Work area | Planning allocation | Actual time |
+|---|---:|---|
+| Core backend: schema, authentication, reports, lines, lifecycle and audit | 3 hours | Not timed reliably; reconstruct before submission |
+| Reporting services and API integration | 3 hours | Not timed reliably; reconstruct before submission |
+| React/Vite frontend and local integration | 3 hours | Not timed reliably; reconstruct before submission |
+| Local verification, documentation and release preparation | 3 hours | Not timed reliably; reconstruct before submission |
+| **Total planning budget** | **About 12 hours** | **Do not claim an exact total without reconstructing it** |
+
+Git commit timestamps show the order of work but do not reliably measure hands-on development time.
+
+## 5. Verification performed and still required
+
+### Confirmed in the development conversation
+
+- PostgreSQL 17 was available locally through pgAdmin.
+- The `expense_reimbursement` database connection was configured.
+- The demo seed command completed and printed `Demo data is ready.`
+- The seed script created two employee accounts, two approver accounts and reports in Draft, Submitted, Approved and Paid states, including a stale submitted report and an approver-owned submitted report.
+- Frontend dependency installation completed locally; npm reported one moderate and one high vulnerability at that time.
+- The React application rendered the employee dashboard in the browser with seeded report and analytics data.
+- A frontend runtime correction was made in `server/frontend/src/components/Layout.jsx`: unresolved `ChartNoAxesCombined` and `WalletCards` references were replaced by imported `LayoutDashboard` and `Wallet` icons.
+
+### Must be verified before describing the project as fully complete
+
+- Re-run `npm test` in the exact submitted repository and retain the actual output.
+- Run `npm run build` from `server/frontend` and confirm a production build succeeds.
+- Exercise employee and approver requests against the local PostgreSQL database, including negative authorization cases.
+- Test mixed bulk selection containing an approver-owned report and verify individual `OWN_REPORT` refusal alongside successful outcomes.
+- Verify report search, each filter, all sort options, pagination and total count against known database records.
+- Verify CSV contains every approved, unpaid, non-archived report and no Submitted/Paid report.
+- Compare all dashboard values and eight weekly payment buckets with database records.
+- Test alert dismissal, re-alert timing and reset on a fresh resubmission.
+- Verify the database rejects UPDATE, DELETE and TRUNCATE on `report_events`.
+- Deploy the database, backend and frontend; test the live health endpoint and both roles; only then record live URLs and credentials in `SUBMISSION.md`.
+
+The employee dashboard rendering is evidence of local integration, not proof that all ten goals have passed end-to-end tests.
+
+## 6. Work deliberately cut or deferred
+
+The implementation prioritised the ten mandatory goals. The following were deliberately not built because they are optional, require extra infrastructure, or are outside the stated reimbursement workflow:
+
+- Receipt-image upload and OCR-assisted extraction.
+- Mileage calculation.
+- Multi-currency and exchange-rate conversion.
+- Corporate-card reconciliation.
+- Multi-level approval chains.
+- Per-category spending limits and policy warnings.
+- Recurring expense templates.
+- Budget-versus-actual department reporting.
+- Actual bank-transfer/payment-gateway integration.
+- Microservices, a separate analytics database and a scheduled background worker for stale alerts.
+- Enterprise SSO, password reset and refresh-token rotation.
+
+The current approval queue also excludes reports owned by the acting approver. This was chosen to keep the queue actionable, but it needs a final specification check against BUSY's mixed-bulk self-ownership case. If the UI cannot select an own report, the queue should be adjusted to display it as non-actionable or the bulk case should otherwise be made demonstrable without weakening the server-side refusal.
+
+## 7. What I would do next
+
+With another 12 hours, I would prioritise:
+
+1. Complete PostgreSQL-backed API integration tests for authentication, ownership, lifecycle transitions, bulk results, dashboard aggregation, CSV export and stale alerts.
+2. Correct and test the approval-queue visibility/mixed-bulk edge case so the UI and API both demonstrate the assignment requirement.
+3. Add automated end-to-end coverage for employee submission, approver decision, rejection/resubmission and payment.
+4. Finish and verify production deployment, including CORS, environment variables, demo seed data, live health check and reviewer credentials.
+5. Review the two reported npm audit vulnerabilities and update dependencies safely without forcing breaking versions.
+6. Improve accessibility, keyboard navigation, and more informative empty/loading/error states in the React pages.
