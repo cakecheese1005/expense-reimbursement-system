@@ -2,7 +2,7 @@
 
 A role-based web application for submitting, reviewing and tracking employee business expenses. It replaces email-and-spreadsheet reimbursement requests with a structured workflow, server-enforced approval rules, a searchable report register and an auditable history.
 
-> **Project status:** The application has been run locally with PostgreSQL, Express and the Vite frontend. A public deployment URL has not yet been added. See [`SUBMISSION.md`](./SUBMISSION.md) for the submission status and demo-account details.
+> **Project status:** The application is publicly deployed. [Live application](https://expense-reimbursement-system-o4elzjdb2.vercel.app) | [API health](https://expense-reimbursement-system-production.up.railway.app/api/health). The frontend is hosted on Vercel, the Express API on Railway, and PostgreSQL on Supabase. See [`SUBMISSION.md`](./SUBMISSION.md) for demo-account details and the current verification status.
 
 **Repository:** [cakecheese1005/expense-reimbursement-system](https://github.com/cakecheese1005/expense-reimbursement-system)
 
@@ -13,6 +13,7 @@ A role-based web application for submitting, reviewing and tracking employee bus
 - [Features](#features)
 - [Technology stack](#technology-stack)
 - [Architecture](#architecture)
+- [Deployment](#deployment)
 - [Project structure](#project-structure)
 - [Getting started](#getting-started)
 - [Environment configuration](#environment-configuration)
@@ -124,6 +125,26 @@ For example, submitting a report follows this path:
 4. The lifecycle domain function checks ownership, status, archive state and whether the report contains at least one expense line.
 5. A valid transition updates the report and inserts a `report_events` row in the same database transaction.
 6. Express returns the updated report to React.
+
+## Deployment
+
+The application is deployed using the following services:
+
+| Component | Provider | URL / details |
+|---|---|---|
+| Frontend | Vercel | [Open the live application](https://expense-reimbursement-system-o4elzjdb2.vercel.app) |
+| Backend API | Railway | [API health endpoint](https://expense-reimbursement-system-production.up.railway.app/api/health) |
+| Database | Supabase | Managed PostgreSQL database; connection credentials are stored as private deployment environment variables. |
+
+The frontend production build uses the API base URL:
+
+```text
+https://expense-reimbursement-system-production.up.railway.app/api
+```
+
+Use the `/api/health` URL only to check API availability; do not use it as the frontend's `VITE_API_URL` value. Local development continues to use `http://localhost:4000/api` as described in the setup instructions.
+
+See [`SUBMISSION.md`](./SUBMISSION.md) for demo credentials and the assignment's feature-verification checklist.
 
 ## Project structure
 
@@ -365,7 +386,7 @@ These are unit tests. They do not replace PostgreSQL-backed HTTP integration tes
 - The current `/api/reports/queue` and `/api/reports/queue/assigned` queries exclude reports owned by the signed-in approver. This prevents those reports appearing as actionable queue items, but the literal full-queue visibility requirement may call for showing them as visible but non-actionable. The backend lifecycle check still refuses self-approval with an `OWN_REPORT` result. This queue-visibility behaviour should be reviewed before final acceptance.
 - The frontend stores the JWT in `localStorage` under `busy_token`. This is a pragmatic assignment implementation; a production system should evaluate secure, HttpOnly cookies, CSRF protection and a stronger session strategy.
 - The current repository includes unit tests but not a comprehensive PostgreSQL-backed API integration or browser end-to-end suite.
-- The application has been run locally. Add the public frontend URL and hosting details here only after deployment and verification.
+- The application is deployed on Vercel (frontend), Railway (API) and Supabase (PostgreSQL). Public deployment does not by itself mean every assignment workflow has been fully verified; see [`SUBMISSION.md`](./SUBMISSION.md) for the current verification status.
 
 ## Development workflow
 
