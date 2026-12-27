@@ -7,9 +7,19 @@ import { config } from '../config.js';
 // shifts by a day across timezones. Keep it as the plain 'YYYY-MM-DD' string.
 pg.types.setTypeParser(1082, (v) => v);
 
+// With DB_SSL_CA set (the provider's CA certificate, PEM text), the server's
+// certificate is verified. Without it the connection is still encrypted but
+// the server's identity is not checked, so set it in production.
+function sslOptions() {
+  if (!config.dbSsl) return undefined;
+  if (config.dbSslCa) return { ca: config.dbSslCa, rejectUnauthorized: true };
+  console.warn('DB_SSL is on without DB_SSL_CA: the database certificate is not verified.');
+  return { rejectUnauthorized: false };
+}
+
 export const pool = new pg.Pool({
   connectionString: config.databaseUrl,
-  ssl: config.dbSsl ? { rejectUnauthorized: false } : undefined,
+  ssl: sslOptions(),
 });
 
 export function query(text, params) {

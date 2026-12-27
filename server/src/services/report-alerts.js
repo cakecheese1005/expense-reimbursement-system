@@ -7,13 +7,19 @@ export async function getStaleAlerts(user) {
   const { rows } = await query(
     `SELECT r.id, r.title, r.owner_id, owner.name AS owner_name,
             r.total_amount, r.submitted_at, now() - r.submitted_at AS waiting_for,
-            d.dismissed_at
+            d.dismissed_at,
+            EXISTS (SELECT 1 FROM report_approvers ra
+                     WHERE ra.report_id = r.id AND ra.approver_id = $1) AS assigned_to_me
        FROM expense_reports r
-       JOIN report_approvers ra ON ra.report_id = r.id AND ra.approver_id = $1
        JOIN users owner ON owner.id = r.owner_id
        LEFT JOIN alert_dismissals d ON d.report_id = r.id AND d.approver_id = $1
       WHERE r.status = 'submitted'
         AND r.owner_id <> $1
+        -- Reports assigned to me, plus reports with no assigned approver
+        -- (any approver may decide those, so they must not go unnoticed).
+        AND (EXISTS (SELECT 1 FROM report_approvers ra
+                      WHERE ra.report_id = r.id AND ra.approver_id = $1)
+             OR NOT EXISTS (SELECT 1 FROM report_approvers ra WHERE ra.report_id = r.id))
         AND r.submitted_at <= now() - ($2::int * interval '1 day')
         AND (d.dismissed_at IS NULL OR d.dismissed_at <= now() - ($3::int * interval '1 day'))
       ORDER BY r.submitted_at ASC, r.id ASC`,

@@ -1,5 +1,8 @@
 import { query } from '../db/pool.js';
 
+// Archiving only hides a report from the default list view. Money owed,
+// paid and spent is still real, so every dashboard figure counts archived
+// reports too; otherwise archiving a paid report would change the totals.
 function visibleReportsWhere(user) {
   return user.role === 'approver'
     ? '(r.owner_id = $1 OR r.submitted_at IS NOT NULL)'
@@ -17,13 +20,13 @@ export async function getDashboard(user) {
       count(*) FILTER (WHERE r.approved_at >= date_trunc('week', now()))::int AS approved_this_week,
       count(*) FILTER (WHERE r.status = 'paid' AND r.paid_at >= date_trunc('week', now()))::int AS paid_this_week
     FROM expense_reports r
-    WHERE ${visibility} AND r.archived_at IS NULL`;
+    WHERE ${visibility}`;
 
   const statusSql = `
     SELECT r.status, count(*)::int AS report_count,
            coalesce(sum(r.total_amount), 0)::numeric(14,2) AS total_amount
       FROM expense_reports r
-     WHERE ${visibility} AND r.archived_at IS NULL
+     WHERE ${visibility}
      GROUP BY r.status
      ORDER BY r.status`;
 
@@ -32,7 +35,7 @@ export async function getDashboard(user) {
            coalesce(sum(el.amount), 0)::numeric(14,2) AS total_amount
       FROM expense_lines el
       JOIN expense_reports r ON r.id = el.report_id
-     WHERE ${visibility} AND r.archived_at IS NULL
+     WHERE ${visibility}
      GROUP BY el.category
      ORDER BY total_amount DESC, el.category`;
 

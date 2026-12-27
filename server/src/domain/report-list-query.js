@@ -57,9 +57,10 @@ export function buildReportListQuery(user, filters = {}) {
       throw badRequest('The approval queue only contains submitted reports.');
     }
     where.push("r.status = 'submitted'");
-    // A user's own report remains visible in My Reports, but must not appear
-    // as an actionable item in that same user's approval queue.
-    where.push('r.owner_id <> $1');
+    // The full queue includes the approver's own submitted reports (goal 5:
+    // "the full queue"). They are shown but never decidable: the lifecycle
+    // check refuses them with OWN_REPORT, which bulk actions report per
+    // report (goal 7).
   }
 
   if (filters.assignedToMe) {

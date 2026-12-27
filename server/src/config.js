@@ -23,6 +23,8 @@ export const config = {
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   // Managed Postgres (Supabase, Render) needs SSL; local Postgres usually doesn't.
   dbSsl: process.env.DB_SSL === 'true',
+  // Optional PEM CA certificate for verifying the database server.
+  dbSslCa: process.env.DB_SSL_CA?.replaceAll('\\n', '\n') || undefined,
   // Goal 10: a report is "stale" after this many days in Submitted,
   // and a dismissed alert comes back after this many more days.
   staleAfterDays: positiveInteger('STALE_AFTER_DAYS', 3, 90),
