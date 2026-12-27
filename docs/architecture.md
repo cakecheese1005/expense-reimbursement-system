@@ -93,9 +93,9 @@ The browser communicates with Express over HTTP using `Authorization: Bearer <to
 ### E. Stale alerts and dismissal
 
 1. React requests `GET /api/reports/alerts` as an approver.
-2. The service selects submitted reports assigned to that approver whose `submitted_at` is older than `STALE_AFTER_DAYS`.
+2. The service selects submitted reports, not owned by the approver, that are either assigned to that approver or have no assigned approver at all, and whose `submitted_at` is older than `STALE_AFTER_DAYS`. Each row carries `assigned_to_me`.
 3. A per-approver `alert_dismissals` row suppresses the alert until `REALERT_AFTER_DAYS` has elapsed.
-4. `POST /api/reports/:id/alerts/dismiss` validates role, assignment, ownership, current submitted status and staleness before upserting the dismissal timestamp.
+4. `POST /api/reports/:id/alerts/dismiss` validates role, assignment, ownership, current submitted status and staleness before upserting the dismissal timestamp. Unassigned alerts are shown but cannot be dismissed, so the UI shows the Dismiss button only when `assigned_to_me` is true.
 5. A fresh submission clears previous dismissal rows for that report, starting a new alert cycle. No scheduled worker is used; eligibility is calculated when the alert endpoint is read.
 
 ## 5. API surface
@@ -136,7 +136,7 @@ All paths below are mounted under `/api`. Protected routes require a bearer JWT.
 | POST | `/api/reports/:id/pay` | Mark an approved report as Paid |
 | GET | `/api/reports/:id/timeline` | Read status-change history and comments |
 | POST | `/api/reports/:id/comments` | Append a comment |
-| GET | `/api/reports/queue` | Submitted approval queue for approvers |
+| GET | `/api/reports/queue` | Full submitted queue for approvers, including the approver's own reports (refused if acted on) |
 | GET | `/api/reports/queue/assigned` | Submitted reports assigned to the current approver |
 | POST | `/api/reports/bulk/approve` | Bulk approve with per-report outcomes |
 | POST | `/api/reports/bulk/reject` | Bulk reject with required reason and per-report outcomes |
@@ -147,7 +147,7 @@ All paths below are mounted under `/api`. Protected routes require a bearer JWT.
 |---|---|---|
 | GET | `/api/reports/export/reimbursements.csv` | Export approved, unpaid reimbursements |
 | GET | `/api/reports/dashboard` | Headline metrics and breakdowns/chart data |
-| GET | `/api/reports/alerts` | List stale reports assigned to the current approver |
+| GET | `/api/reports/alerts` | List stale reports assigned to the current approver or with no assigned approver |
 | POST | `/api/reports/:id/alerts/dismiss` | Dismiss an assigned stale alert |
 | GET | `/api/health` | Health-check endpoint |
 
@@ -161,9 +161,13 @@ All paths below are mounted under `/api`. Protected routes require a bearer JWT.
 - Money is stored as `NUMERIC(12,2)` and remains a decimal string through the `pg` driver.
 - PostgreSQL triggers maintain report totals and prevent mutation of `report_events`.
 
-### Queue visibility note requiring acceptance verification
+### Queue visibility and self-owned reports
 
-The current `queueOnly` query adds `r.owner_id <> $1`, and the assigned queue also excludes the current user's own reports. The bulk service itself checks every submitted ID and returns `OWN_REPORT` for a self-owned report. However, the current approval-queue UI obtains selectable rows from the queue endpoint, so an approver-owned submitted report is not selectable from that screen. Before calling the mixed-selection scenario fully verified, review whether the full queue should display the approver's own submitted report as non-actionable (with approval controls disabled) while keeping the backend self-approval refusal. This is a specification-alignment item, not a completed behaviour claim.
+The full queue (`queueOnly`) includes every submitted report the approver can see, including their own. `QueuePage` tags an own report "Your report — another approver decides", and it can be selected for a bulk action. The server refuses it with `OWN_REPORT` while processing the rest, and the queue summary lists own-report refusals separately from other refusals. The assigned-to-me queue still excludes own reports, because an approver can never be an eligible decider for their own report. See decision 18 for the earlier version and why it was reversed.
+
+### Database connection security
+
+`server/src/db/pool.js` uses SSL when `DB_SSL=true`. If `DB_SSL_CA` holds the provider's CA certificate, the server certificate is verified; otherwise the connection is encrypted but unverified and the API logs a warning at startup.
 
 ## 7. Runtime and deployment topology
 
@@ -175,9 +179,15 @@ The current `queueOnly` query adds `r.owner_id <> $1`, and the assigned queue al
 - The demo seed command completed successfully and created two employee and two approver accounts with sample reports.
 - The employee dashboard rendered in the browser and displayed seeded report and analytics data.
 
-### Intended hosted topology
+### Hosted topology
 
-The intended free-tier topology is managed PostgreSQL (for example Supabase), Express API (for example Render) and Vite static frontend (for example Vercel). Hosting values and secrets must be supplied as environment variables. This document does not claim a production deployment is complete; the live health endpoint and employee/approver workflows must be checked after deployment.
+| Component | Host | Notes |
+|---|---|---|
+| PostgreSQL | Supabase (managed) | Migrations and demo seed applied from the API deployment |
+| Express API | Railway | `PORT`, `DATABASE_URL`, `DB_SSL`, optional `DB_SSL_CA`, `JWT_SECRET`, `CORS_ORIGIN`, alert thresholds and `DEMO_PASSWORD` set as environment variables |
+| React frontend | Vercel | Root directory `server/frontend`; `VITE_API_URL` points at the Railway API; `vercel.json` rewrites every path to `index.html` so client-side routes survive a page refresh |
+
+`CORS_ORIGIN` must equal the frontend's production domain. Vercel's per-deployment URLs (with a random suffix) can sit behind Vercel's login wall, so the public link is the project's production domain. The API health endpoint responds; the employee and approver workflows still need to be checked on the live site before they are described as verified.
 
 ## 8. Deliberately out of scope
 

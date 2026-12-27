@@ -105,12 +105,13 @@ This document records decisions that materially shaped the implementation. The c
 - **Rejected:** Allowing an active approval request or an approved-but-unpaid reimbursement to disappear from ordinary views through archiving.
 - **Why:** Hiding a pending approval or outstanding reimbursement could recreate the lost-in-inbox problem. This is an additional product policy adopted for data visibility; the brief itself only states that reports can be archived/restored without prescribing eligible statuses.
 
-## 18. Separate actionable queues from general report visibility — verify against mixed-bulk requirement
+## 18. Separate actionable queues from general report visibility — later reversed
 
 - **Chose in current implementation:** `queueOnly` and `assignedToMe` add `r.owner_id <> $1`, so an approver's own submitted report does not appear as an actionable queue row. The general report-list query still allows an approver to see their own reports.
 - **Rejected:** Presenting the approver's own report as an actionable approval item.
 - **Why:** The queue was treated as work that the current approver is allowed to decide, while the lifecycle service independently blocks self-approval.
 - **Open specification check:** BUSY's bulk requirement explicitly describes a selection that may include a report owned by the acting approver and requires a per-report `OWN_REPORT` refusal. The bulk service handles this if such an ID is submitted, but the current queue UI obtains selectable rows from the queue endpoint and therefore hides the own report from that selection. Review whether the full queue should display the own report as non-actionable (for example, disable its action checkbox) so both visibility and server-side refusal are demonstrated. Do not mark this acceptance case complete until tested.
+- **Later reversed:** Re-reading goals 5 and 7, the full queue must show every submitted report, and the bulk result must name reports refused because the approver owns them. With own reports hidden, that refusal could never be triggered from the UI. The full queue now includes the approver's own reports, tagged "Your report", and they can be selected for bulk actions; the server refuses them with `OWN_REPORT` and the queue summary names them separately. The assigned-to-me queue still excludes own reports, since an approver can never be eligible to decide their own report.
 
 ## 19. Keep the frontend in the existing repository structure
 
@@ -123,3 +124,21 @@ This document records decisions that materially shaped the implementation. The c
 - **Chose:** One Express service, PostgreSQL, static React frontend and read-time alert evaluation.
 - **Rejected:** Receipt OCR, mileage, multi-currency, card reconciliation, multi-level approvals, payment gateway, microservices, analytics warehouse and scheduled background queue.
 - **Why:** BUSY prioritises the ten mandatory goals and engineering judgement. Optional work should not displace core workflow correctness, deployment and testing.
+
+## 21. Dashboard figures include archived reports
+
+- **Chose:** Every dashboard query counts archived reports.
+- **Rejected:** Filtering `archived_at IS NULL` in the dashboard, which the first version did for the headline, status and category queries but not for the weekly-payments chart.
+- **Why:** That mismatch meant archiving a report paid this week lowered "paid this week" while the chart still showed the payment. Archiving is a list-view concern (goal 2 says it removes reports from the *default view*); money that was owed, approved or paid did not stop being real. Only Draft and Paid reports can be archived, so this changes paid and draft figures only.
+
+## 22. Stale alerts cover unassigned reports; only assigned approvers can dismiss
+
+- **Chose:** The alerts list shows stale reports assigned to the current approver plus stale reports with no assigned approver. Dismissing stays limited to assigned approvers.
+- **Rejected:** Showing only assigned reports (the first version) or letting any approver dismiss any alert.
+- **Why:** The lifecycle lets any approver decide a report with no assigned approvers, so with assigned-only alerts such a report could wait forever without anyone being alerted. Goal 10 only grants dismissal "for a report assigned to them", so unassigned alerts cannot be dismissed and keep showing until someone decides the report or it is assigned.
+
+## 23. Verify the database certificate when a CA is supplied
+
+- **Chose:** `pool.js` builds its SSL options from `DB_SSL` and an optional `DB_SSL_CA` (the provider's CA certificate). With the CA set, the server certificate is verified (`rejectUnauthorized: true`); without it the connection stays encrypted but unverified and the server logs a warning.
+- **Rejected:** Keeping `rejectUnauthorized: false` permanently, or making the CA mandatory immediately.
+- **Why:** An unverified certificate leaves the connection open to impersonation of the database host. Making the CA optional keeps local development and the existing deployment working while giving production a way to verify the host; the warning makes the weaker mode visible.

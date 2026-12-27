@@ -112,7 +112,7 @@ Checks enforce that a status-change event has an action and both statuses, a rej
 | `approver_id` | `BIGINT` | Not null | FK to `users.id`, `ON DELETE CASCADE`; part of composite primary key |
 | `dismissed_at` | `TIMESTAMPTZ` | Not null, default `now()` | Time the approver dismissed the alert |
 
-The primary key `(report_id, approver_id)` stores one current dismissal timestamp per report/approver pair. Dismissing again updates the timestamp. A new report submission clears old dismissal rows for that report so its next stale-alert cycle starts fresh.
+The primary key `(report_id, approver_id)` stores one current dismissal timestamp per report/approver pair. Dismissing again updates the timestamp. A new report submission clears old dismissal rows for that report so its next stale-alert cycle starts fresh. Rows exist only for assigned approvers, because only they may dismiss.
 
 ### 3.7 `schema_migrations`
 
@@ -143,6 +143,7 @@ It prevents already-applied SQL files from running again.
 - Case-insensitive unique email index.
 - Enum values for roles, report states, categories and event types.
 - Nonblank report title.
+- (Archiving is a soft flag only. Dashboard figures count archived reports; the default report list hides them.)
 - Ordered report date range.
 - Positive expense-line amount.
 - Required timestamps for Submitted, Approved and Paid states.
@@ -163,7 +164,9 @@ It prevents already-applied SQL files from running again.
 - Only Draft and Paid reports can be archived under the current product rule; only archived reports can be restored.
 - Lifecycle transitions must follow the state machine and rejection requires a reason.
 - Report-list visibility, filter permissions, allowed sort fields and bounded pagination depend on the authenticated user.
-- A stale-alert dismissal is allowed only for an assigned, stale, submitted report and not for the approver's own report.
+- Stale alerts list submitted reports past the threshold that are assigned to the approver or have no assigned approver, excluding the approver's own reports.
+- A stale-alert dismissal is allowed only for an assigned, stale, submitted report and not for the approver's own report, so alerts for unassigned reports cannot be dismissed.
+- The full approval queue includes the approver's own submitted reports, which the lifecycle check refuses with `OWN_REPORT`; the assigned-to-me queue excludes them.
 
 These rules depend on the request actor, report state or assignment context and therefore require application checks in addition to the database constraints.
 

@@ -18,6 +18,7 @@ The table records the sequence evidenced during development. It is a work-histor
 | Backend completion pass (10 December) | Inspected the actual routes against the service modules; registered reporting/queue/bulk/dashboard/alert handlers; added Zod validation, corrected the CSV query parameter mismatch, reset alert dismissals on resubmission, added demo seeding and updated documentation. | Ensured the services were reachable through the HTTP API and that request inputs were bounded before frontend integration. |
 | Local setup and frontend integration (10–11 December) | Configured PostgreSQL 17 locally through pgAdmin, created `expense_reimbursement`, configured backend/frontend environment files, installed frontend packages, ran demo seeding, started both local applications and corrected two icon references in `Layout.jsx`. | Verified that the seeded employee dashboard could render through the local React-to-Express-to-PostgreSQL path. |
 | Final documentation and acceptance review (11 December) | Reviewed the original assignment ZIP, checked all five documentation files, clarified remaining acceptance risks and prepared the engineering log. | Made the submission explain the actual design, decisions, AI use and unverified items instead of claiming that code presence alone proves completion. |
+| Post-submission review and fixes (27 December) | Compared the deployed code with the brief goal by goal. Included the approver's own reports in the full queue so the bulk `OWN_REPORT` refusal is visible in the UI; added unassigned reports to stale alerts with dismissal limited to assigned approvers; made every dashboard figure count archived reports; added optional database-certificate verification and a Vercel SPA rewrite; added a unit test; updated the docs. Found the Vercel per-deployment link redirected to a Vercel login page. | Closed the gaps where the code did not yet demonstrate the brief's exact rules, before using the project in further applications. |
 
 ## 3. Why the implementation order was chosen
 
@@ -53,11 +54,11 @@ Git commit timestamps show the order of work but do not reliably measure hands-o
 - Frontend dependency installation completed locally; npm reported one moderate and one high vulnerability at that time.
 - The React application rendered the employee dashboard in the browser with seeded report and analytics data.
 - A frontend runtime correction was made in `server/frontend/src/components/Layout.jsx`: unresolved `ChartNoAxesCombined` and `WalletCards` references were replaced by imported `LayoutDashboard` and `Wallet` icons.
+- `npm test` in `server/`: 27 tests pass, including the new full-queue test (27 December).
+- `vite build` in `server/frontend`: production build succeeds (27 December).
 
-### Must be verified before describing the project as fully complete
+### Still to verify before describing the project as fully complete
 
-- Re-run `npm test` in the exact submitted repository and retain the actual output.
-- Run `npm run build` from `server/frontend` and confirm a production build succeeds.
 - Exercise employee and approver requests against the local PostgreSQL database, including negative authorization cases.
 - Test mixed bulk selection containing an approver-owned report and verify individual `OWN_REPORT` refusal alongside successful outcomes.
 - Verify report search, each filter, all sort options, pagination and total count against known database records.
@@ -65,7 +66,7 @@ Git commit timestamps show the order of work but do not reliably measure hands-o
 - Compare all dashboard values and eight weekly payment buckets with database records.
 - Test alert dismissal, re-alert timing and reset on a fresh resubmission.
 - Verify the database rejects UPDATE, DELETE and TRUNCATE on `report_events`.
-- Deploy the database, backend and frontend; test the live health endpoint and both roles; only then record live URLs and credentials in `SUBMISSION.md`.
+- Live site: the API health endpoint responds. Switch the public link to the Vercel production domain (the per-deployment link shows a Vercel login), set `CORS_ORIGIN` to it, test both roles in a clean browser, then record the URL and demo credentials in `SUBMISSION.md`.
 
 The employee dashboard rendering is evidence of local integration, not proof that all ten goals have passed end-to-end tests.
 
@@ -85,14 +86,14 @@ The implementation prioritised the ten mandatory goals. The following were delib
 - Microservices, a separate analytics database and a scheduled background worker for stale alerts.
 - Enterprise SSO, password reset and refresh-token rotation.
 
-The current approval queue also excludes reports owned by the acting approver. This was chosen to keep the queue actionable, but it needs a final specification check against BUSY's mixed-bulk self-ownership case. If the UI cannot select an own report, the queue should be adjusted to display it as non-actionable or the bulk case should otherwise be made demonstrable without weakening the server-side refusal.
+The approval queue originally excluded reports owned by the acting approver, which made BUSY's mixed-bulk self-ownership case impossible to trigger from the UI. This was corrected on 27 December: the full queue now shows own reports, tagged and selectable, and the server refuses them with `OWN_REPORT` (decision 18).
 
 ## 7. What I would do next
 
 With another 12 hours, I would prioritise:
 
 1. Complete PostgreSQL-backed API integration tests for authentication, ownership, lifecycle transitions, bulk results, dashboard aggregation, CSV export and stale alerts.
-2. Correct and test the approval-queue visibility/mixed-bulk edge case so the UI and API both demonstrate the assignment requirement.
+2. Test the corrected mixed-bulk case end to end on the live site, and decide whether marking a report Paid should require an assigned approver or a separate finance role.
 3. Add automated end-to-end coverage for employee submission, approver decision, rejection/resubmission and payment.
 4. Finish and verify production deployment, including CORS, environment variables, demo seed data, live health check and reviewer credentials.
 5. Review the two reported npm audit vulnerabilities and update dependencies safely without forcing breaking versions.

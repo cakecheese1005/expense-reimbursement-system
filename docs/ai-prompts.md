@@ -2,7 +2,7 @@
 
 ## How AI was used
 
-I used ChatGPT as a development assistant for requirements analysis, design reviews, backend implementation support, frontend scaffolding, and local troubleshooting. I remained responsible for choosing the stack, defining the business rules, deciding the implementation order, reviewing generated changes, and checking the application locally.
+I used ChatGPT as a development assistant during the build, and Claude for a later review of the finished repository, for requirements analysis, design reviews, backend implementation support, frontend scaffolding, and local troubleshooting. I remained responsible for choosing the stack, defining the business rules, deciding the implementation order, reviewing generated changes, and checking the application locally.
 
 **Logging note:** The prompts below are cleaned, project-specific reconstructions of the requests made during development conversations. They preserve the actual tasks and constraints discussed, but are not presented as verbatim chat transcripts.
 
@@ -190,6 +190,27 @@ The demo seeder successfully printed `Demo data is ready.` and listed two employ
 - The user later confirmed successful demo seeding and a functioning dashboard. The visible dashboard establishes local rendering and some API/database connectivity, but it does not establish that every endpoint and edge case passed end-to-end tests.
 
 ---
+
+## 7. Post-submission review against the brief
+
+### Prompt (cleaned reconstruction)
+
+> Here is my repository and the original assignment ZIP. Explain the backend, database and frontend file by file, tell me which errors are present, and compare the code with the brief goal by goal. Then fix the errors.
+
+### What I got
+
+- A walkthrough of every backend, database and frontend file, and the request path for each workflow.
+- Three code gaps against the brief: the full queue hid the approver's own reports, so goal 7's `OWN_REPORT` refusal could never be triggered from the UI; stale alerts ignored reports with no assigned approver (goal 10); and the dashboard excluded archived reports from some figures but not from the weekly-payments chart.
+- Two deployment findings: the Vercel per-deployment link redirected to a Vercel login page, and there was no SPA rewrite, so refreshing a client route could 404. It also flagged `rejectUnauthorized: false` in the database pool.
+- Updated versions of `report-list-query.js`, `report-alerts.js`, `report-dashboard.js`, `pool.js`, `config.js`, `QueuePage.jsx`, `AlertsPage.jsx`, `.env.example`, a new `vercel.json`, a new unit test and doc updates. `npm test` (27 passing) and a production frontend build were run against the changes.
+
+### What I reviewed or refined
+
+- Decision 18 had suggested showing own reports with a disabled checkbox. That would still have prevented the `OWN_REPORT` case, so own reports stay selectable and the server's refusal is the enforcement.
+- Dismissal stays limited to assigned approvers, matching the brief's wording, even though alerts now include unassigned reports. The UI hides Dismiss for those.
+- Certificate verification was made optional (`DB_SSL_CA`) rather than mandatory, so the existing deployment keeps working.
+- **What went wrong:** my first commit of these changes contained only the five backend files. The deployed backend then returned unassigned alerts while the old `AlertsPage` still offered Dismiss on them, which the server refused. Comparing the pushed commit with the intended file list caught it, and the frontend, test and doc files were committed afterwards.
+- I chose not to change who can mark a report Paid; it stays a documented decision (decision 11).
 
 ## Prompt-engineering practices used
 
