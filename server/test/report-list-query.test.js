@@ -25,6 +25,15 @@ test('approver can query the full submitted queue and a separate assigned queue'
   assert.match(assigned.itemsSql, /r\.owner_id <> \$1/);
 });
 
+test('full queue includes the approver\'s own submitted reports; assigned queue does not', () => {
+  const queue = buildReportListQuery(approver, { queueOnly: true });
+  assert.match(queue.itemsSql, /r\.status = 'submitted'/);
+  assert.doesNotMatch(queue.itemsSql, /r\.owner_id <> \$1/);
+
+  const assigned = buildReportListQuery(approver, { assignedToMe: true });
+  assert.match(assigned.itemsSql, /r\.owner_id <> \$1/);
+});
+
 test('search and filters are parameterized, not interpolated into SQL', () => {
   const built = buildReportListQuery(approver, {
     search: "%' OR 1=1 --",
